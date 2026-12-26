@@ -1,69 +1,43 @@
-# NEXUS AI — Multi-agent orchestration MVP
+# NEXUS AI — Cloudflare Pages fixed edition
 
-A Cloudflare Worker + static frontend prototype. ChatGPT plans and synthesizes; Gemini, Claude and Grok receive parallel specialist tasks.
+This edition is structured for **Cloudflare Pages**, including Pages Functions. It fixes the earlier mismatch where a static Pages deployment could show the UI but had no `/api/run` backend.
 
-## Important cost and security notes
+## Deploy correctly
 
-- Hosting can fit Cloudflare's free tier, subject to current account limits.
-- Model API calls are separate from consumer chat subscriptions. Do not assume they are free.
-- Anthropic currently documents no free API tier or new-account API credits.
-- This project does not scrape consumer chat websites or automate their browser sessions.
-- Never put provider keys in `public/`, frontend JavaScript, Git, or chat prompts.
-- Only use API keys/accounts you are authorized to use. If account creation or payment requires an adult, ask a parent/guardian to help.
-- The UI is a prototype, not production-hardened: add authentication, per-user rate limits, abuse protection, and durable task storage before public launch.
+1. Download and extract this ZIP.
+2. In Cloudflare, open **Workers & Pages** → **Create** → **Pages** → **Direct Upload** (or use an existing Pages project).
+3. Upload/deploy the **contents of the `public` folder** as the static assets.
+4. Important: Pages Functions must also be deployed. The easiest reliable method is Wrangler from this project root:
 
-## Requirements
+   ```bash
+   npm install
+   npx wrangler login
+   npx wrangler pages project create nexus-ai
+   npx wrangler pages deploy public --project-name nexus-ai
+   ```
 
-- Node.js LTS
-- A Cloudflare account
-- Wrangler CLI (installed by npm below)
-- An OpenAI API key for the manager. Optional: Gemini, Anthropic, and xAI API keys.
+   Keep the `functions/` folder at the project root beside `public/`; Wrangler bundles it as Pages Functions.
 
-## Run locally
+5. In Cloudflare → Workers & Pages → your Pages project → **Settings → Variables and Secrets**, add these as **encrypted secrets** for the Production environment:
+   - `OPENAI_API_KEY`
+   - `GEMINI_API_KEY`
+   - `ANTHROPIC_API_KEY`
+   - `XAI_API_KEY`
+6. Redeploy after adding or changing secrets.
 
-```bash
-npm install
-npx wrangler dev
-```
+For Preview deployments, add secrets to the Preview environment too if you test preview URLs.
 
-Open the local URL printed by Wrangler. Add secrets in a separate terminal:
+## Test endpoints
 
-```bash
-npx wrangler secret put OPENAI_API_KEY
-npx wrangler secret put GEMINI_API_KEY
-npx wrangler secret put ANTHROPIC_API_KEY
-npx wrangler secret put XAI_API_KEY
-```
+Open `https://YOUR-SITE.pages.dev/api/status`. Each provider should show `configured: true` if its secret exists in the Pages runtime.
 
-Optional model overrides:
-- `OPENAI_MODEL` (default `gpt-4.1-mini`)
-- Gemini task model defaults to `gemini-2.5-flash`
-- Claude task model defaults to `claude-3-5-haiku-latest`
-- Grok task model defaults to `grok-3-mini`
+Then use the site. The browser sends requests to `/api/run`, handled by `functions/api/run.js`.
 
-The model identifiers are defaults and may need updating to models enabled for your provider account.
+## Notes
 
-## Deploy to Cloudflare
-
-```bash
-npx wrangler login
-npx wrangler deploy
-```
-
-Set secrets for the deployed Worker using the same `wrangler secret put ...` commands. Your site and `/api/*` endpoints are served by the Worker.
-
-## How it works
-
-1. Browser sends the task to `/api/run`.
-2. ChatGPT Responses API creates a JSON plan.
-3. Gemini, Claude and Grok calls run concurrently when configured.
-4. ChatGPT reviews the reports and produces a final response.
-5. Missing providers are clearly marked; no consumer-site scraping is used.
-
-## Current MVP limitations
-
-- No login or multi-user support.
-- No persistent task history.
-- No file upload, tools, code execution, or agent-to-agent message loop yet.
-- Each request waits for all specialist calls; long-running jobs need a queue/Durable Object workflow.
-- The UI is not an access-control boundary. Secure the Worker before sharing the URL publicly.
+- A ChatGPT API key is required for planning and final synthesis.
+- Provider API usage is separate from ChatGPT/Gemini/Claude/Grok chat subscriptions and may cost money.
+- The frontend never contains API key values.
+- Default model IDs may need to be changed if a provider retires or does not enable them. Optional secret-free text variables can override defaults: `OPENAI_MODEL`, `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `XAI_MODEL`.
+- This is still an early prototype. Add authentication, rate limiting, usage caps, abuse protection, and persistent task history before sharing publicly.
+- Do not commit secrets or paste them into chat. Rotate any key previously exposed.

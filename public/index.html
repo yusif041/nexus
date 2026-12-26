@@ -1,47 +1,69 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXUS AI — Multi-Agent Workspace</title>
-<link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090e19">
+  <title>NEXUS AI — Multi-Agent Workspace</title>
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
-<div class="shell">
+<div class="app-shell">
   <aside class="sidebar">
-    <div class="brand"><div class="brandmark">N</div><div><b>NEXUS AI</b><small>ORCHESTRATION LAB</small></div></div>
-    <button class="new" id="newTask">＋ New task</button>
-    <div class="side-label">WORKSPACE</div>
-    <div class="nav active">◈ <span>Command center</span></div>
-    <div class="nav">▤ <span>Task history</span><em>soon</em></div>
-    <div class="nav">⌘ <span>Agent settings</span></div>
-    <div class="side-label providers-label">AI TEAM</div>
-    <div class="provider"><i class="dot" id="dot-openai"></i><span>ChatGPT</span><small id="state-openai">Checking</small></div>
-    <div class="provider"><i class="dot" id="dot-gemini"></i><span>Gemini</span><small id="state-gemini">Checking</small></div>
-    <div class="provider"><i class="dot" id="dot-claude"></i><span>Claude</span><small id="state-claude">Checking</small></div>
-    <div class="provider"><i class="dot" id="dot-grok"></i><span>Grok</span><small id="state-grok">Checking</small></div>
-    <div class="sidebar-bottom"><span class="live-dot"></span> Orchestrator ready<br><small>Provider keys stay on the server.</small></div>
+    <a class="brand" href="/" aria-label="NEXUS AI home">
+      <span class="brand-icon">N</span>
+      <span class="brand-copy"><strong>NEXUS AI</strong><small>ORCHESTRATION LAB</small></span>
+    </a>
+    <button class="new-task" id="newTask" type="button"><span>＋</span> New task</button>
+    <div class="side-heading">WORKSPACE</div>
+    <a class="nav-item selected" href="/"><span class="nav-icon">◈</span> Command center</a>
+    <div class="nav-item muted"><span class="nav-icon">▤</span> Task history <small>SOON</small></div>
+    <div class="nav-item muted"><span class="nav-icon">⌘</span> Agent settings <small>SOON</small></div>
+    <div class="side-heading team-heading">YOUR AI TEAM</div>
+    <div class="provider"><i class="status-dot" id="dot-openai"></i><span>ChatGPT</span><small id="state-openai">Checking…</small></div>
+    <div class="provider"><i class="status-dot" id="dot-gemini"></i><span>Gemini</span><small id="state-gemini">Checking…</small></div>
+    <div class="provider"><i class="status-dot" id="dot-claude"></i><span>Claude</span><small id="state-claude">Checking…</small></div>
+    <div class="provider"><i class="status-dot" id="dot-grok"></i><span>Grok</span><small id="state-grok">Checking…</small></div>
+    <div class="sidebar-footer"><span class="live-indicator"></span> Orchestrator online<small>Keys are stored server-side.</small></div>
   </aside>
-  <main>
-    <header><div><span class="eyebrow">YOUR AI WORKSPACE</span><h1>Command center</h1><p>One request. A coordinated team of AI agents.</p></div><div class="header-pill">● PRIVATE WORKSPACE</div></header>
+
+  <main class="main">
+    <header class="topbar">
+      <div><span class="eyebrow">YOUR AI WORKSPACE</span><h1>Command center</h1><p>One request. A coordinated team of AI agents.</p></div>
+      <div class="secure-pill"><span>●</span> PRIVATE WORKSPACE</div>
+    </header>
+
     <section class="hero">
-      <div class="hero-glow"></div>
-      <div class="hero-copy"><span class="eyebrow">MULTI-AGENT ORCHESTRATION</span><h2>Big ideas need<br><span>more than one mind.</span></h2><p>Give NEXUS a goal. The manager breaks it into specialist tasks, gathers their work, and prepares one combined result.</p></div>
-      <div class="orbit"><div class="orbit-core">N</div><div class="orbit-node n1">GPT</div><div class="orbit-node n2">G</div><div class="orbit-node n3">C</div><div class="orbit-node n4">X</div></div>
+      <div class="hero-copy">
+        <span class="eyebrow">MULTI-AGENT ORCHESTRATION</span>
+        <h2>Big ideas need<br><span>more than one mind.</span></h2>
+        <p>Give NEXUS a goal. The manager breaks it into specialist tasks, gathers their work, and prepares one combined result.</p>
+      </div>
+      <div class="network-art" aria-hidden="true">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="core">N</div><span class="node node-gpt">GPT</span><span class="node node-gem">G</span><span class="node node-claude">C</span><span class="node node-grok">X</span>
+      </div>
     </section>
-    <section class="compose">
+
+    <section class="composer">
       <label for="prompt">WHAT SHOULD THE TEAM DO?</label>
-      <textarea id="prompt" rows="4" placeholder="Example: Research the best architecture for a secure class website, propose the design, and create an implementation plan..."></textarea>
-      <div class="compose-bottom"><span>Manager: ChatGPT · Specialists: Gemini, Claude, Grok</span><button id="runBtn">Run task <span>↗</span></button></div>
-      <div class="notice">Never paste passwords or private information into prompts. API keys belong in Cloudflare Worker secrets, not in this page.</div>
+      <textarea id="prompt" rows="4" maxlength="12000" placeholder="Example: Research the best architecture for a secure class website, compare options, and create an implementation plan…"></textarea>
+      <div class="composer-footer">
+        <span>Manager: ChatGPT <b>·</b> Specialists: Gemini, Claude, Grok</span>
+        <button id="runBtn" type="button">Run task <span aria-hidden="true">↗</span></button>
+      </div>
+      <p class="privacy-note">Do not paste passwords or private information. API keys belong in Cloudflare Pages secrets, never in this page.</p>
     </section>
-    <section class="results" id="results" hidden>
-      <div class="section-head"><div><span class="eyebrow">LIVE EXECUTION</span><h2>Task workspace</h2></div><span class="run-status" id="runStatus">Preparing…</span></div>
-      <div class="steps" id="steps"></div>
+
+    <section class="task-section" id="results" hidden>
+      <div class="section-title"><div><span class="eyebrow">LIVE EXECUTION</span><h2>Task workspace</h2></div><span id="runStatus" class="run-status">Preparing…</span></div>
+      <div class="progress-steps" id="steps"></div>
       <div class="agent-grid" id="agentResults"></div>
-      <div class="final" id="finalResult" hidden><div class="final-head">✦ FINAL RESULT</div><div id="finalText"></div></div>
+      <article class="final-result" id="finalResult" hidden><div class="final-label">✦ FINAL RESULT</div><div id="finalText"></div></article>
     </section>
-    <footer>NEXUS AI · Early prototype · Review agent output before using it.</footer>
+    <footer>NEXUS AI · Cloudflare Pages edition · Early prototype</footer>
   </main>
 </div>
-<script src="/app.js"></script>
-</body></html>
+<script src="/app.js?v=3"></script>
+</body>
+</html>

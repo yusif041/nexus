@@ -1,24 +1,131 @@
-const $=s=>document.querySelector(s);
-const names={openai:"ChatGPT",gemini:"Gemini",claude:"Claude",grok:"Grok"};
-async function refreshStatus(){try{const r=await fetch("/api/status");const d=await r.json();for(const [k,v] of Object.entries(d.providers||{})){const el=$("#state-"+k),dot=$("#dot-"+k);if(el)el.textContent=v.configured?"Connected":"Not configured";if(dot)dot.classList.toggle("on",!!v.configured)}}catch(e){for(const k of Object.keys(names))$("#state-"+k).textContent="Backend offline"}}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function setStep(label,done=false){const el=document.createElement("span");el.className="step"+(done?" done":"");el.textContent=(done?"✓ ":"◌ ")+label;$("#steps").append(el)}
-function card(title,status,body){const el=document.createElement("article");el.className="agent-card";el.innerHTML=`<h3>${esc(title)}</h3><span class="tag">${esc(status)}</span><p>${esc(body||"Waiting for result…")}</p>`;$("#agentResults").append(el)}
-$("#runBtn").addEventListener("click",async()=>{
- const prompt=$("#prompt").value.trim();if(!prompt){$("#prompt").focus();return}
- const btn=$("#runBtn");btn.disabled=true;btn.textContent="Working…";
- $("#results").hidden=false;$("#steps").innerHTML="";$("#agentResults").innerHTML="";$("#finalResult").hidden=true;$("#runStatus").textContent="Planning task";
- setStep("Plan");setStep("Specialist agents");setStep("Synthesis");
- try{
-  const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
-  const data=await r.json();if(!r.ok)throw new Error(data.error||"Request failed");
-  $("#steps").innerHTML="";setStep("Plan",true);setStep("Specialist agents",true);setStep("Synthesis",!!data.final);
-  for(const a of data.agents||[])card(names[a.provider]||a.provider,a.status,a.result||a.error||"No result");
-  $("#runStatus").textContent=data.final?"Completed":"Partially completed";
-  if(data.final){$("#finalText").textContent=data.final;$("#finalResult").hidden=false}
-  if(data.note){const n=document.createElement("p");n.className="notice";n.textContent=data.note;$("#finalResult").after(n)}
- }catch(e){$("#runStatus").textContent="Could not complete";card("Orchestrator","Error",e.message)}
- finally{btn.disabled=false;btn.innerHTML='Run task <span>↗</span>';refreshStatus()}
-});
-$("#newTask").onclick=()=>{$("#prompt").value="";$("#prompt").focus();window.scrollTo({top:0,behavior:"smooth"})};
-refreshStatus();
+(() => {
+  "use strict";
+  const $ = (selector) => document.querySelector(selector);
+  const providers = ["openai", "gemini", "claude", "grok"];
+
+  function escapeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  async function readJson(response) {
+    const raw = await response.text();
+    let data;
+    try { data = raw ? JSON.parse(raw) : {}; }
+    catch { throw new Error(`Server returned non-JSON response (HTTP ${response.status}). Check Pages Functions deployment.`); }
+    if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status})`);
+    return data;
+  }
+
+  async function refreshStatus() {
+    try {
+      const response = await fetch("/api/status", { cache: "no-store" });
+      const data = await readJson(response);
+      for (const provider of providers) {
+        const configured = Boolean(data.providers?.[provider]?.configured);
+        const label = $(`#state-${provider}`);
+        const dot = $(`#dot-${provider}`);
+        if (label) label.textContent = configured ? "Configured" : "Add API key";
+        if (dot) dot.classList.toggle("online", configured);
+      }
+    } catch (error) {
+      for (const provider of providers) {
+        const label = $(`#state-${provider}`);
+        if (label) label.textContent = "Backend offline";
+      }
+      console.error("NEXUS status check:", error);
+    }
+  }
+
+  function addStep(label, done = false) {
+    const element = document.createElement("span");
+    element.className = `step${done ? " done" : ""}`;
+    element.textContent = `${done ? "✓" : "◌"} ${label}`;
+    $("#steps").append(element);
+  }
+
+  function addAgentCard(provider, status, result) {
+    const names = { openai: "ChatGPT", gemini: "Gemini", claude: "Claude", grok: "Grok" };
+    const article = document.createElement("article");
+    article.className = `agent-card${status === "failed" ? " error-card" : ""}`;
+    const title = document.createElement("h3");
+    title.textContent = names[provider] || provider || "Agent";
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = status || "unknown";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = result || "No response was returned.";
+    article.append(title, tag, paragraph);
+    $("#agentResults").append(article);
+  }
+
+  async function runTask() {
+    const prompt = $("#prompt").value.trim();
+    if (!prompt) {
+      $("#prompt").focus();
+      $("#runStatus").textContent = "Enter a task first";
+      $("#results").hidden = false;
+      return;
+    }
+    const button = $("#runBtn");
+    button.disabled = true;
+    button.textContent = "Working…";
+    $("#results").hidden = false;
+    $("#steps").replaceChildren();
+    $("#agentResults").replaceChildren();
+    $("#finalResult").hidden = true;
+    $("#runStatus").textContent = "ChatGPT is planning";
+    addStep("Plan");
+    addStep("Specialist agents");
+    addStep("Final review");
+
+    try {
+      const response = await fetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await readJson(response);
+      $("#steps").replaceChildren();
+      addStep("Plan", true);
+      addStep("Specialist agents", true);
+      addStep("Final review", Boolean(data.final));
+      if (Array.isArray(data.agents)) {
+        for (const agent of data.agents) addAgentCard(agent.provider, agent.status, agent.result || agent.error);
+      }
+      if (data.final) {
+        $("#finalText").textContent = data.final;
+        $("#finalResult").hidden = false;
+      }
+      $("#runStatus").textContent = data.final ? "Completed" : "Partially completed";
+      if (data.note) {
+        const note = document.createElement("p");
+        note.className = "privacy-note";
+        note.textContent = data.note;
+        $("#finalResult").after(note);
+      }
+    } catch (error) {
+      $("#runStatus").textContent = "Task failed";
+      addAgentCard("orchestrator", "failed", error.message);
+      console.error("NEXUS task error:", error);
+    } finally {
+      button.disabled = false;
+      button.innerHTML = 'Run task <span aria-hidden="true">↗</span>';
+      refreshStatus();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    $("#runBtn").addEventListener("click", runTask);
+    $("#prompt").addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") runTask();
+    });
+    $("#newTask").addEventListener("click", () => {
+      $("#prompt").value = "";
+      $("#prompt").focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    refreshStatus();
+  });
+})();
