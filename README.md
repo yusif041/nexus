@@ -1,43 +1,31 @@
-# NEXUS AI — Cloudflare Pages fixed edition
+# Gemini Command (Real Multi-AI Orchestrator)
 
-This edition is structured for **Cloudflare Pages**, including Pages Functions. It fixes the earlier mismatch where a static Pages deployment could show the UI but had no `/api/run` backend.
+A real, zero-dependency **Node.js 18+** server + web dashboard where **Gemini** leads **Grok (xAI)**, **ChatGPT (OpenAI)**, and **Claude (Anthropic)** using your actual API keys.
 
-## Deploy correctly
+No `npm install` is needed. No fake responses or simulation mode.
 
-1. Download and extract this ZIP.
-2. In Cloudflare, open **Workers & Pages** → **Create** → **Pages** → **Direct Upload** (or use an existing Pages project).
-3. Upload/deploy the **contents of the `public` folder** as the static assets.
-4. Important: Pages Functions must also be deployed. The easiest reliable method is Wrangler from this project root:
+## Quick Start
 
+1. Make sure you have **Node.js 18 or newer** installed (`node -v`).
+2. Copy `.env.example` to `.env` and paste your real API keys:
+   - `GEMINI_API_KEY` (Google AI Studio)
+   - `XAI_API_KEY` (xAI Grok)
+   - `OPENAI_API_KEY` (OpenAI ChatGPT)
+   - `ANTHROPIC_API_KEY` (Anthropic Claude)
+   *(You can also skip `.env` and enter keys directly inside the web UI's **API Keys** tab.)*
+3. Start the server:
    ```bash
-   npm install
-   npx wrangler login
-   npx wrangler pages project create nexus-ai
-   npx wrangler pages deploy public --project-name nexus-ai
+   node server.mjs
    ```
+4. Open `http://localhost:3000` in your browser.
 
-   Keep the `functions/` folder at the project root beside `public/`; Wrangler bundles it as Pages Functions.
+## What the Server Actually Does
 
-5. In Cloudflare → Workers & Pages → your Pages project → **Settings → Variables and Secrets**, add these as **encrypted secrets** for the Production environment:
-   - `OPENAI_API_KEY`
-   - `GEMINI_API_KEY`
-   - `ANTHROPIC_API_KEY`
-   - `XAI_API_KEY`
-6. Redeploy after adding or changing secrets.
-
-For Preview deployments, add secrets to the Preview environment too if you test preview URLs.
-
-## Test endpoints
-
-Open `https://YOUR-SITE.pages.dev/api/status`. Each provider should show `configured: true` if its secret exists in the Pages runtime.
-
-Then use the site. The browser sends requests to `/api/run`, handled by `functions/api/run.js`.
-
-## Notes
-
-- A ChatGPT API key is required for planning and final synthesis.
-- Provider API usage is separate from ChatGPT/Gemini/Claude/Grok chat subscriptions and may cost money.
-- The frontend never contains API key values.
-- Default model IDs may need to be changed if a provider retires or does not enable them. Optional secret-free text variables can override defaults: `OPENAI_MODEL`, `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `XAI_MODEL`.
-- This is still an early prototype. Add authentication, rate limiting, usage caps, abuse protection, and persistent task history before sharing publicly.
-- Do not commit secrets or paste them into chat. Rotate any key previously exposed.
+1. **Leader Planning (`Gemini`)**: Calls Gemini to break your goal into 3 specialized subtasks (JSON) tailored to Grok, ChatGPT, and Claude. If Gemini returns malformed JSON, the server cleans/repairs it or falls back to role-based subtasks.
+2. **Parallel Worker Execution (`Grok`, `ChatGPT`, `Claude`)**: Calls all 3 real HTTPS APIs concurrently with:
+   - Configurable timeouts (`AbortController`)
+   - Exponential backoff retries with jitter on HTTP `429` / `5xx` / timeouts
+   - Per-provider circuit breakers (trips after 3 consecutive failures for 30s)
+   - Real Leader fallback (Gemini covers a failed worker's subtask if enabled)
+3. **Leader QA Audit & Synthesis (`Gemini`)**: Sends all completed worker outputs to Gemini to resolve contradictions, fix gaps, and produce one unified answer.
+4. **Full Diagnostics**: Every HTTP error, retry, fallback, latency, and token count is logged honestly—nothing is hidden or faked.

@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Command — Real Multi-AI Orchestrator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            surface: {
+              0: '#09090b',
+              1: '#111115',
+              2: '#18181f',
+              3: '#22222c',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .glass-panel {
+      background: rgba(17, 17, 21, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideIn 0.22s ease-out forwards; }
+    .flow-line {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.15), rgba(99, 102, 241, 0.9), rgba(99, 102, 241, 0.15));
+      background-size: 200% 100%;
+      animation: flowMove 1.6s linear infinite;
+    }
+    @keyframes flowMove {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-100">
+  <div class="pointer-events-none fixed inset-0 overflow-hidden">
+    <div class="absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-indigo-600/10 blur-[120px]"></div>
+    <div class="absolute top-1/3 right-1/4 h-80 w-80 rounded-full bg-emerald-500/5 blur-[120px]"></div>
+  </div>
+
+  <div class="relative z-10 flex min-h-screen flex-col">
+    <!-- Header -->
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-surface-0/85 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 shadow-lg shadow-indigo-500/20">
+            <i data-lucide="sparkles" class="h-5 w-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm font-bold tracking-tight text-white sm:text-base">Gemini Command</h1>
+              <span class="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Live API Only</span>
+            </div>
+            <p class="hidden text-[11px] text-zinc-400 sm:block">Real orchestration · Leader: Gemini · Workers: Grok, ChatGPT &amp; Claude</p>
+          </div>
+        </div>
+
+        <nav class="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-xl border border-white/10 bg-surface-1 p-1 sm:order-2 sm:w-auto" id="main-nav">
+          <button data-tab="command" class="nav-tab flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors">
+            <i data-lucide="layout-dashboard" class="h-3.5 w-3.5"></i>
+            <span>Command</span>
+          </button>
+          <button data-tab="guard" class="nav-tab flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors">
+            <i data-lucide="shield-alert" class="h-3.5 w-3.5"></i>
+            <span>Error Guard</span>
+            <span id="guard-badge" class="hidden rounded-full bg-rose-500/20 px-1.5 text-[10px] font-semibold text-rose-300">0</span>
+          </button>
+          <button data-tab="keys" class="nav-tab flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors">
+            <i data-lucide="key-round" class="h-3.5 w-3.5"></i>
+            <span>API Keys</span>
+            <span id="keys-badge" class="rounded-full bg-white/10 px-1.5 text-[10px] font-medium text-zinc-300">0/4</span>
+          </button>
+          <button data-tab="history" class="nav-tab flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors">
+            <i data-lucide="history" class="h-3.5 w-3.5"></i>
+            <span>History</span>
+          </button>
+        </nav>
+
+        <div class="order-2 flex items-center gap-2 sm:order-3">
+          <span id="transport-pill" class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-surface-1 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300">
+            <span id="transport-dot" class="h-2 w-2 rounded-full bg-zinc-400"></span>
+            <span id="transport-label">Checking…</span>
+          </span>
+          <button id="refresh-health-btn" class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-surface-1 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-indigo-400/40 hover:text-white">
+            <i data-lucide="refresh-cw" class="h-3.5 w-3.5 text-indigo-400"></i>
+            <span class="hidden md:inline">Status</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
+      <!-- ==================== TAB 1: COMMAND ==================== -->
+      <section id="tab-command" class="tab-view space-y-5">
+        <!-- Squad Topology -->
+        <div class="glass-panel rounded-2xl p-4 sm:p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Live Squad Topology</span>
+              <span id="orchestrator-pill" class="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">Configure API keys to run</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+              <span>Runs: <strong id="stat-runs" class="font-mono text-zinc-200">0</strong></span>
+              <span>Errors Caught: <strong id="stat-caught" class="font-mono text-rose-300">0</strong></span>
+              <span>Recovered: <strong id="stat-fixed" class="font-mono text-emerald-300">0</strong></span>
+              <span>Avg Time: <strong id="stat-latency" class="font-mono text-zinc-200">—</strong></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-center">
+            <div class="rounded-xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/50 to-surface-1 p-3.5 lg:col-span-4">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
+                    <i data-lucide="crown" class="h-4.5 w-4.5"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-sm font-semibold text-white">Gemini</span>
+                      <span class="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-indigo-300">Leader</span>
+                    </div>
+                    <p id="leader-model-label" class="font-mono text-[10px] text-zinc-400">gemini-4-carbon</p>
+                  </div>
+                </div>
+                <span id="leader-status-badge" class="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-400">Standby</span>
+              </div>
+              <p class="mt-2 text-[11px] leading-relaxed text-zinc-400">Plans JSON subtasks, guards retries/fallbacks, audits worker answers, and synthesizes the final response.</p>
+            </div>
+
+            <div class="hidden flex-col items-center justify-center gap-1 lg:col-span-1 lg:flex">
+              <div id="connector-line" class="h-0.5 w-full rounded-full bg-white/15"></div>
+              <span class="font-mono text-[9px] uppercase tracking-wider text-zinc-500">Parallel</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-7" id="worker-topology-cards"></div>
+          </div>
+        </div>
+
+        <!-- Prompt Box -->
+        <div class="glass-panel rounded-2xl p-4 sm:p-5">
+          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <label for="mission-input" class="flex items-center gap-2 text-sm font-semibold text-white">
+              <i data-lucide="terminal" class="h-4 w-4 text-indigo-400"></i>
+              Real Multi-AI Mission
+            </label>
+            <button id="goto-keys-hint" class="text-[11px] font-medium text-indigo-300 hover:text-indigo-200">
+              Manage API Keys &rarr;
+            </button>
+          </div>
+          <textarea
+            id="mission-input"
+            rows="3"
+            placeholder="Ask anything. Gemini will call its own API to split your request into 3 subtasks, call Grok, ChatGPT, and Claude in parallel via their real APIs, handle any errors, and synthesize the real merged answer."
+            class="w-full resize-none rounded-xl border border-white/10 bg-surface-0 px-3.5 py-3 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          ></textarea>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[11px] text-zinc-500">Tip: Press <kbd class="rounded border border-white/15 bg-surface-2 px-1 py-0.5 font-mono text-[10px] text-zinc-300">Ctrl+Enter</kbd> to dispatch.</p>
+            <div class="flex items-center gap-2">
+              <button id="reset-btn" class="rounded-xl border border-white/10 bg-surface-2 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-surface-3">Clear</button>
+              <button id="dispatch-btn" class="flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:from-indigo-500 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-50">
+                <i data-lucide="send" class="h-3.5 w-3.5"></i>
+                <span>Run Real Squad</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stepper -->
+        <div id="workflow-stepper" class="hidden glass-panel rounded-2xl p-4 animate-enter">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4" id="stepper-items"></div>
+        </div>
+
+        <!-- Worker Outputs -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Real Worker Responses</h2>
+            <span id="outputs-hint" class="text-[11px] text-zinc-500">Waiting for real mission</span>
+          </div>
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-3" id="worker-outputs-grid"></div>
+        </div>
+
+        <!-- Leader Synthesis -->
+        <div class="glass-panel rounded-2xl border border-indigo-500/25 p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300">
+                <i data-lucide="sparkles" class="h-4 w-4"></i>
+              </div>
+              <div>
+                <h2 class="text-sm font-semibold text-white">Gemini Leader Final Answer</h2>
+                <p id="synthesis-meta" class="text-[11px] text-zinc-400">No fake answers — outputs come strictly from live API calls.</p>
+              </div>
+            </div>
+            <button id="copy-synthesis-btn" class="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-surface-3">
+              <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+              <span>Copy</span>
+            </button>
+          </div>
+          <div id="synthesis-body" class="text-sm leading-relaxed text-zinc-300">
+            <div class="rounded-xl border border-dashed border-white/10 bg-surface-0/60 px-4 py-6 text-center text-xs text-zinc-400">
+              Add your API keys in the <strong class="text-zinc-200">API Keys</strong> tab (or in <code class="font-mono text-indigo-300">.env</code> when running <code class="font-mono text-indigo-300">node server.mjs</code>), then run a mission.
+            </div>
+          </div>
+          <div id="synthesis-audit-bar" class="mt-4 hidden flex-wrap items-center gap-2 border-t border-white/10 pt-3 text-[11px]"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ERROR GUARD ==================== -->
+      <section id="tab-guard" class="tab-view hidden space-y-5">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="glass-panel rounded-2xl p-4">
+            <p class="text-[11px] font-medium text-zinc-400">Errors Caught</p>
+            <p id="guard-kpi-caught" class="mt-1 font-mono text-2xl font-bold text-rose-300">0</p>
+            <p class="mt-1 text-[11px] text-zinc-500">Real HTTP/network/timeout errors</p>
+          </div>
+          <div class="glass-panel rounded-2xl p-4">
+            <p class="text-[11px] font-medium text-zinc-400">Recovered / Retried</p>
+            <p id="guard-kpi-fixed" class="mt-1 font-mono text-2xl font-bold text-emerald-400">0</p>
+            <p class="mt-1 text-[11px] text-zinc-500">Backoff retries + Leader fallbacks</p>
+          </div>
+          <div class="glass-panel rounded-2xl p-4">
+            <p class="text-[11px] font-medium text-zinc-400">Max Retries</p>
+            <p id="guard-kpi-retries" class="mt-1 font-mono text-2xl font-bold text-indigo-300">2</p>
+            <p class="mt-1 text-[11px] text-zinc-500">On 429 / 5xx / timeout</p>
+          </div>
+          <div class="glass-panel rounded-2xl p-4">
+            <p class="text-[11px] font-medium text-zinc-400">Circuit Breakers</p>
+            <p id="guard-kpi-breakers" class="mt-1 text-lg font-bold text-emerald-400">Closed</p>
+            <p class="mt-1 text-[11px] text-zinc-500">Trips after 3 consecutive errors</p>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Reliability Guardrails</h2>
+              <p class="text-xs text-zinc-400">Applies directly to real API requests.</p>
+            </div>
+            <button id="clear-logs-btn" class="rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-surface-3">Clear Log</button>
+          </div>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="rounded-xl border border-white/10 bg-surface-0 p-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-200">Max Auto-Retries</span>
+                <span id="cfg-retries-val" class="font-mono text-xs font-semibold text-indigo-300">2</span>
+              </div>
+              <input id="cfg-retries" type="range" min="0" max="4" value="2" class="mt-2.5 w-full accent-indigo-500" />
+            </div>
+            <div class="rounded-xl border border-white/10 bg-surface-0 p-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-200">Request Timeout (sec)</span>
+                <span id="cfg-timeout-val" class="font-mono text-xs font-semibold text-indigo-300">30s</span>
+              </div>
+              <input id="cfg-timeout" type="range" min="10" max="90" step="5" value="30" class="mt-2.5 w-full accent-indigo-500" />
+            </div>
+            <div class="rounded-xl border border-white/10 bg-surface-0 p-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-200">Real Gemini Fallback</span>
+                <input id="cfg-fallback" type="checkbox" checked class="h-4 w-4 rounded border-zinc-600 bg-surface-2 text-indigo-500" />
+              </div>
+              <p class="mt-2 text-[11px] text-zinc-500">If a worker API fails after retries, call Gemini to cover its subtask.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-white">Live API Event Log</h2>
+            <div class="flex items-center gap-1.5">
+              <button data-log-filter="all" class="log-filter-btn rounded-lg bg-indigo-500/20 px-2.5 py-1 text-[11px] font-medium text-indigo-300">All</button>
+              <button data-log-filter="error" class="log-filter-btn rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-zinc-400">Errors</button>
+              <button data-log-filter="fix" class="log-filter-btn rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-zinc-400">Retries/Fixes</button>
+              <button data-log-filter="info" class="log-filter-btn rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-zinc-400">Info</button>
+            </div>
+          </div>
+          <div id="guard-log-container" class="custom-scroll max-h-96 space-y-2 overflow-y-auto pr-1 font-mono text-xs"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: API KEYS ==================== -->
+      <section id="tab-keys" class="tab-view hidden space-y-5">
+        <div class="glass-panel rounded-2xl border border-indigo-500/25 p-4 sm:p-5">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-white">API Keys &amp; Endpoints</h2>
+              <p id="keys-mode-desc" class="mt-0.5 text-xs leading-relaxed text-zinc-400">
+                Enter your real keys below (stored only in this browser). When running via the included <code class="font-mono text-indigo-300">node server.mjs</code> backend, you can also put them in <code class="font-mono text-indigo-300">.env</code> so keys never touch the browser at all.
+              </p>
+            </div>
+            <button id="test-all-keys-btn" class="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500">
+              <i data-lucide="plug-zap" class="h-3.5 w-3.5"></i>
+              Test All Keys
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl border border-emerald-500/30 bg-emerald-950/10 p-4 sm:p-5">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div class="flex-1">
+              <div class="flex items-center gap-2">
+                <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">Free · 1 Key · Zero Downloads</span>
+                <h3 class="text-sm font-semibold text-white">Quick Setup with OpenRouter</h3>
+              </div>
+              <p class="mt-1 text-xs text-zinc-400">Paste one free key from <span class="font-mono text-zinc-200">openrouter.ai</span> and apply it to all 4 agents using verified free models (<code class="font-mono text-emerald-300">:free</code>).</p>
+              <input id="or-single-key" type="password" placeholder="sk-or-v1-..." autocomplete="off" class="mt-2.5 w-full max-w-md rounded-lg border border-white/10 bg-surface-0 px-3 py-2 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/60 focus:outline-none" />
+            </div>
+            <button id="apply-openrouter-btn" class="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500">
+              Apply to All 4 Agents
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2" id="api-key-cards"></div>
+      </section>
+
+      <!-- ==================== TAB 4: HISTORY ==================== -->
+      <section id="tab-history" class="tab-view hidden space-y-5">
+        <div class="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 sm:p-5">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Completed Runs</h2>
+            <p class="text-xs text-zinc-400">Real orchestrated outputs saved locally in your browser.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="export-history-btn" class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-surface-3">
+              <i data-lucide="download" class="h-3.5 w-3.5"></i>
+              Export JSON
+            </button>
+            <button id="clear-history-btn" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20">Clear</button>
+          </div>
+        </div>
+        <div id="history-list" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <footer class="border-t border-white/5 px-4 py-3 text-center text-[11px] text-zinc-500">
+      Gemini Command · Zero fake simulation · Real Gemini, Grok, ChatGPT &amp; Claude API orchestration
+    </footer>
+  </div>
+
+  <div id="toast-container" class="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm rounded-2xl p-5 shadow-2xl">
+      <h3 id="modal-title" class="text-sm font-semibold text-white">Confirm</h3>
+      <p id="modal-message" class="mt-1.5 text-xs text-zinc-400"></p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="modal-cancel" class="rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs text-zinc-300 hover:bg-surface-3">Cancel</button>
+        <button id="modal-confirm" class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ---------- PASTE YOUR API KEYS HERE (optional — works without .env) ----------
+      // Warning: never publish this HTML file publicly with real keys inside it.
+      const CODE_API_KEYS = {
+        gemini: '', // Google AI Studio key (AIzaSy...)
+        grok: '',   // xAI Grok key (xai-...)
+        openai: '', // OpenAI ChatGPT key (sk-proj-...)
+        claude: '', // Anthropic Claude key (sk-ant-...)
+      };
+
+      const STORAGE_KEY = 'gemini_command_real_v1';
+      function loadStorage() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; }
+      }
+      function saveStorage(data) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+      }
+
+      const PROVIDERS = {
+        gemini: {
+          id: 'gemini',
+          name: 'Gemini',
+          company: 'Google',
+          role: 'Leader & QA',
+          specialty: 'Decomposes tasks, runs Error Guard, synthesizes final answer',
+          dotClass: 'bg-indigo-400',
+          ringClass: 'border-indigo-500/40',
+          badgeClass: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+          keyPlaceholder: 'AIzaSy...',
+          envName: 'GEMINI_API_KEY',
+          defaultModel: 'openrouter/free',
+          models: ['google/gemma-4-31b-it:free', 'openrouter/free', 'gemini-3.8-flash', 'gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen'],
+          defaultEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        },
+        grok: {
+          id: 'grok',
+          name: 'Grok',
+          company: 'xAI',
+          role: 'Worker · Critique & Risks',
+          specialty: 'Blind spots, sharp critique, real-world failure modes',
+          dotClass: 'bg-amber-400',
+          ringClass: 'border-amber-500/35',
+          badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+          keyPlaceholder: 'xai-...',
+          envName: 'XAI_API_KEY',
+          defaultModel: 'openrouter/free',
+          models: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'openrouter/free', 'grok-4.7'],
+          defaultEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        },
+        openai: {
+          id: 'openai',
+          name: 'ChatGPT',
+          company: 'OpenAI',
+          role: 'Worker · Engineering & Plan',
+          specialty: 'Structured steps, architecture, and implementation code',
+          dotClass: 'bg-emerald-400',
+          ringClass: 'border-emerald-500/35',
+          badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+          keyPlaceholder: 'sk-proj-...',
+          envName: 'OPENAI_API_KEY',
+          defaultModel: 'openrouter/free',
+          models: ['z-ai/glm-5.3:free', 'openrouter/free', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'],
+          defaultEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        },
+        claude: {
+          id: 'claude',
+          name: 'Claude',
+          company: 'Anthropic',
+          role: 'Worker · Analysis & QA',
+          specialty: 'Deep reasoning, trade-offs, clarity & safety review',
+          dotClass: 'bg-orange-400',
+          ringClass: 'border-orange-500/35',
+          badgeClass: 'bg-orange-500/20 text-orange-300 border-orange-400/30',
+          keyPlaceholder: 'sk-ant-...',
+          envName: 'ANTHROPIC_API_KEY',
+          defaultModel: 'nvidia/nemotron-3.5-super-vl:free',
+          models: ['nvidia/nemotron-3.5-super-vl:free', 'google/gemma-4-26b-a4b-it:free', 'openrouter/free', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-fable-5-2', 'claude-haiku-5-5'],
+          defaultEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        },
+      };
+      const WORKER_IDS = ['grok', 'openai', 'claude'];
+      const ALL_IDS = ['gemini', ...WORKER_IDS];
+
+      const saved = loadStorage();
+      const state = {
+        activeTab: 'command',
+        backendAvailable: false,
+        logFilter: 'all',
+        running: false,
+        config: {
+          maxRetries: saved?.config?.maxRetries ?? 2,
+          timeoutSec: saved?.config?.timeoutSec ?? 30,
+          autoFallback: saved?.config?.autoFallback ?? true,
+        },
+        providers: Object.fromEntries(
+          ALL_IDS.map((id) => [
+            id,
+            {
+              apiKey: CODE_API_KEYS[id]?.trim() || saved?.providers?.[id]?.apiKey || '',
+              model: saved?.providers?.[id]?.model || PROVIDERS[id].defaultModel,
+              endpoint: saved?.providers?.[id]?.endpoint || PROVIDERS[id].defaultEndpoint,
+              hasServerKey: false,
+              breakerOpen: false,
+              showKey: false,
+              health: 'idle',
+              latencyMs: null,
+              lastMessage: 'Not tested',
+            },
+          ])
+        ),
+        stats: {
+          runs: saved?.stats?.runs || 0,
+          errorsCaught: saved?.stats?.errorsCaught || 0,
+          errorsFixed: saved?.stats?.errorsFixed || 0,
+          totalLatencyMs: saved?.stats?.totalLatencyMs || 0,
+        },
+        currentRun: null,
+        logs: saved?.logs?.slice(0, 80) || [],
+        history: saved?.history?.slice(0, 25) || [],
+      };
+
+      function persist() {
+        saveStorage({
+          config: state.config,
+          providers: Object.fromEntries(
+            ALL_IDS.map((id) => [
+              id,
+              {
+                apiKey: state.providers[id].apiKey,
+                model: state.providers[id].model,
+                endpoint: state.providers[id].endpoint,
+              },
+            ])
+          ),
+          stats: state.stats,
+          logs: state.logs.slice(0, 80),
+          history: state.history.slice(0, 25),
+        });
+      }
+
+      // ---------- Helpers ----------
+      function nowTime() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function formatMarkdownLite(text) {
+        let html = escapeHtml(text);
+        html = html.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
+        html = html.replace(/`([^`]+)`/g, '<code class="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-indigo-200">$1</code>');
+        const lines = html.split('\n');
+        const out = [];
+        let inList = false;
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (line.startsWith('### ')) {
+            if (inList) { out.push('</ul>'); inList = false; }
+            out.push(`<h4 class="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-indigo-300">${line.slice(4)}</h4>`);
+          } else if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
+            if (!inList) { out.push('<ul class="my-1.5 space-y-1 pl-4 list-disc text-zinc-300">'); inList = true; }
+            out.push(`<li class="leading-relaxed">${line.slice(2)}</li>`);
+          } else if (line === '') {
+            if (inList) { out.push('</ul>'); inList = false; }
+          } else {
+            if (inList) { out.push('</ul>'); inList = false; }
+            out.push(`<p class="my-1.5 leading-relaxed">${line}</p>`);
+          }
+        }
+        if (inList) out.push('</ul>');
+        return out.join('');
+      }
+      function copyText(text, msg = 'Copied') {
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg, 'success'), () => fallbackCopy(text, msg));
+        } else { fallbackCopy(text, msg); }
+      }
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast(msg, 'success'); } catch { showToast('Copy failed', 'error'); }
+        ta.remove();
+      }
+      function showToast(msg, type = 'info') {
+        const c = document.getElementById('toast-container');
+        const cls = {
+          info: 'border-indigo-500/35 text-zinc-100',
+          success: 'border-emerald-500/35 text-emerald-200',
+          warn: 'border-amber-500/35 text-amber-200',
+          error: 'border-rose-500/35 text-rose-200',
+        }[type] || 'border-white/15 text-zinc-100';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto animate-enter rounded-xl border bg-surface-1 px-3.5 py-2.5 text-xs font-medium shadow-xl ${cls}`;
+        el.textContent = msg;
+        c.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3400);
+      }
+      let modalCb = null;
+      function openConfirm(title, msg, cb) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = msg;
+        modalCb = cb;
+        const m = document.getElementById('confirm-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
+      function closeConfirm() {
+        const m = document.getElementById('confirm-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        modalCb = null;
+      }
+
+      function addLog(level, agent, title, detail, time = nowTime()) {
+        state.logs.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, time, level, agent, title, detail });
+        if (state.logs.length > 100) state.logs.pop();
+        if (level === 'error') state.stats.errorsCaught += 1;
+        if (level === 'fix') state.stats.errorsFixed += 1;
+        persist();
+      }
+
+      function payloadProviders() {
+        return Object.fromEntries(
+          ALL_IDS.map((id) => [
+            id,
+            {
+              apiKey: state.providers[id].apiKey,
+              model: state.providers[id].model,
+              endpoint: state.providers[id].endpoint,
+            },
+          ])
+        );
+      }
+
+      function isReady(id) {
+        return Boolean(state.providers[id].apiKey.trim()) || state.providers[id].hasServerKey;
+      }
+
+      // ---------- Check if Node Backend is Present ----------
+      async function checkBackendHealth() {
+        const canCheckRelative = location.protocol === 'http:' || location.protocol === 'https:';
+        if (canCheckRelative) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 1800);
+            const res = await fetch('/api/health', { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json();
+              if (data?.ok && data?.providers) {
+                state.backendAvailable = true;
+                for (const id of ALL_IDS) {
+                  const sp = data.providers[id];
+                  if (sp) {
+                    state.providers[id].hasServerKey = Boolean(sp.hasServerKey);
+                    state.providers[id].breakerOpen = Boolean(sp.breakerOpen);
+                    if (sp.hasServerKey && state.providers[id].health === 'idle') {
+                      state.providers[id].lastMessage = 'Server key loaded';
+                    }
+                  }
+                }
+                renderAll();
+                return;
+              }
+            }
+          } catch {
+            // Standalone browser mode
+          }
+        }
+        state.backendAvailable = false;
+        renderAll();
+      }
+
+      // ---------- Direct HTTPS Callers (used when no backend server is running) ----------
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), timeoutMs);
+        try { return await fetch(url, { ...options, signal: ctrl.signal }); }
+        finally { clearTimeout(t); }
+      }
+
+      async function callDirectHttps(id, prompt, systemPrompt) {
+        const meta = PROVIDERS[id];
+        const cfg = state.providers[id];
+        const key = cfg.apiKey.trim();
+        if (!key) {
+          const err = new Error(`Missing API key for ${meta.name}.`);
+          err.retryable = false;
+          throw err;
+        }
+        const model = cfg.model.trim() || meta.defaultModel;
+        const timeoutMs = state.config.timeoutSec * 1000;
+
+        const isOpenAiCompat = cfg.endpoint.includes('openrouter.ai') || cfg.endpoint.includes('/chat/completions');
+        let res;
+        if (isOpenAiCompat) {
+          res = await fetchWithTimeout(
+            cfg.endpoint.trim(),
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${key}`,
+                ...(cfg.endpoint.includes('openrouter.ai') ? { 'X-Title': 'Gemini Command' } : {}),
+              },
+              body: JSON.stringify({
+                model,
+                messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: prompt }],
+                temperature: 0.5,
+              }),
+            },
+            timeoutMs
+          );
+        } else if (id === 'gemini') {
+          res = await fetchWithTimeout(
+            cfg.endpoint.replace('{model}', encodeURIComponent(model)),
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              }),
+            },
+            timeoutMs
+          );
+        } else if (id === 'openai' || id === 'grok') {
+          res = await fetchWithTimeout(
+            cfg.endpoint.trim(),
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+              body: JSON.stringify({
+                model,
+                messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: prompt }],
+                temperature: 0.5,
+              }),
+            },
+            timeoutMs
+          );
+        } else if (id === 'claude') {
+          res = await fetchWithTimeout(
+            cfg.endpoint.trim(),
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': key,
+                'anthropic-version': '2026-10-21',
+                'anthropic-dangerous-direct-browser-access': 'true',
+              },
+              body: JSON.stringify({
+                model,
+                max_tokens: 1500,
+                system: systemPrompt,
+                messages: [{ role: 'user', content: prompt }],
+              }),
+            },
+            timeoutMs
+          );
+        }
+
+        if (!res.ok) {
+          let msg = res.statusText;
+          try {
+            const ej = await res.json();
+            msg = ej?.error?.message || ej?.message || msg;
+          } catch {}
+          const lower = String(msg).toLowerCase();
+          const isBilling = /no credits|credit balance|quota|billing|insufficient_quota|exceeded your current quota/.test(lower);
+          const isAuth = res.status === 401 || res.status === 403;
+          const err = new Error(`${meta.name} HTTP ${res.status}: ${String(msg).slice(0, 220)}`);
+          err.retryable = !isBilling && !isAuth && (res.status === 429 || res.status >= 500);
+          err.category = isBilling ? 'billing' : isAuth ? 'auth' : 'transient';
+          throw err;
+        }
+        const data = await res.json();
+        const text = isOpenAiCompat
+          ? (data?.choices?.[0]?.message?.content || '')
+          : id === 'gemini'
+            ? (data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '')
+            : id === 'claude'
+              ? (data?.content?.map((c) => c.text || '').join('') || '')
+              : (data?.choices?.[0]?.message?.content || '');
+        const tokens = isOpenAiCompat
+          ? (data?.usage?.total_tokens || Math.round(text.length / 4))
+          : id === 'gemini'
+            ? (data?.usageMetadata?.totalTokenCount || Math.round(text.length / 4))
+            : id === 'claude'
+              ? ((data?.usage?.input_tokens || 0) + (data?.usage?.output_tokens || 0) || Math.round(text.length / 4))
+              : (data?.usage?.total_tokens || Math.round(text.length / 4));
+        if (!text.trim()) throw new Error(`${meta.name} returned empty output.`);
+        return { text, tokens, model };
+      }
+
+      function parseJsonLoose(raw) {
+        if (!raw) return null;
+        const clean = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        try { return JSON.parse(clean); } catch {}
+        const s = clean.indexOf('{'), e = clean.lastIndexOf('}');
+        if (s !== -1 && e > s) { try { return JSON.parse(clean.slice(s, e + 1)); } catch {} }
+        return null;
+      }
+
+      async function callDirectWithRetry(id, prompt, systemPrompt) {
+        let attempt = 0;
+        const maxRetries = state.config.maxRetries;
+        while (attempt <= maxRetries) {
+          const start = performance.now();
+          try {
+            const out = await callDirectHttps(id, prompt, systemPrompt);
+            const ms = Math.round(performance.now() - start);
+            if (attempt > 0) addLog('fix', id, `${PROVIDERS[id].name} recovered on retry #${attempt}`, `${ms}ms`);
+            return { ...out, latencyMs: ms, attempts: attempt + 1, recovered: attempt > 0 };
+          } catch (err) {
+            const ms = Math.round(performance.now() - start);
+            const netErr = err.name === 'TypeError';
+            const detail = err.name === 'AbortError'
+              ? `Timed out after ${state.config.timeoutSec}s`
+              : netErr
+                ? `Direct browser request blocked or network error for ${PROVIDERS[id].name}. Run via node server.mjs to bypass browser limits.`
+                : err.message;
+            addLog('error', id, `${PROVIDERS[id].name} failed (attempt ${attempt + 1})`, `${detail} (${ms}ms)`);
+            if (!netErr && err.retryable && attempt < maxRetries) {
+              attempt += 1;
+              await new Promise((r) => setTimeout(r, 600 * attempt));
+              addLog('fix', 'gemini', `Retrying ${PROVIDERS[id].name} (#${attempt})`, 'Exponential backoff retry.');
+              continue;
+            }
+            err.message = detail;
+            err.latencyMs = ms;
+            err.attempts = attempt + 1;
+            throw err;
+          }
+        }
+      }
+
+      // ---------- Test Single Connection ----------
+      async function testConnection(id, silent = false) {
+        const meta = PROVIDERS[id];
+        if (!isReady(id)) {
+          state.providers[id].health = 'warn';
+          state.providers[id].lastMessage = 'No key set';
+          renderApiKeyCards();
+          if (!silent) showToast(`Add a ${meta.name} API key first`, 'warn');
+          return;
+        }
+        state.providers[id].lastMessage = 'Testing…';
+        renderApiKeyCards();
+
+        if (state.backendAvailable) {
+          try {
+            const res = await fetch('/api/test', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ providerId: id, providers: payloadProviders(), timeoutSec: state.config.timeoutSec }),
+            });
+            const data = await res.json();
+            (data.logs || []).forEach((l) => addLog(l.level, l.agent, l.title, l.detail, l.time));
+            if (data.ok) {
+              state.providers[id].health = 'ok';
+              state.providers[id].latencyMs = data.latencyMs;
+              state.providers[id].lastMessage = `Connected · ${data.latencyMs}ms`;
+              if (!silent) showToast(`${meta.name} connected (${data.latencyMs}ms)`, 'success');
+            } else {
+              state.providers[id].health = 'error';
+              state.providers[id].lastMessage = data.error || 'Failed';
+              if (!silent) showToast(`${meta.name} failed: ${data.error}`, 'error');
+            }
+          } catch (err) {
+            state.providers[id].health = 'error';
+            state.providers[id].lastMessage = err.message;
+            addLog('error', id, `${meta.name} test failed`, err.message);
+          }
+        } else {
+          try {
+            const out = await callDirectWithRetry(id, 'Reply with OK', 'Health check ping.');
+            state.providers[id].health = 'ok';
+            state.providers[id].latencyMs = out.latencyMs;
+            state.providers[id].lastMessage = `Connected · ${out.latencyMs}ms`;
+            if (!silent) showToast(`${meta.name} connected (${out.latencyMs}ms)`, 'success');
+          } catch (err) {
+            state.providers[id].health = 'error';
+            state.providers[id].lastMessage = err.message;
+            if (!silent) showToast(`${meta.name}: ${err.message}`, 'error');
+          }
+        }
+        renderAll();
+      }
+
+      // ---------- Real Squad Dispatch ----------
+      async function dispatchMission() {
+        if (state.running) return;
+        const prompt = document.getElementById('mission-input').value.trim();
+        if (!prompt) {
+          showToast('Enter a prompt first', 'warn');
+          return;
+        }
+        if (!ALL_IDS.some((id) => isReady(id))) {
+          showToast('Add at least one API key (Gemini + workers) first', 'warn');
+          switchTab('keys');
+          return;
+        }
+
+        state.running = true;
+        const btn = document.getElementById('dispatch-btn');
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader-2" class="h-3.5 w-3.5 animate-spin"></i><span>Calling Real APIs…</span>`;
+        document.getElementById('connector-line').classList.add('flow-line');
+        document.getElementById('workflow-stepper').classList.remove('hidden');
+
+        state.currentRun = {
+          id: `run-${Date.now()}`,
+          timestamp: new Date().toLocaleString(),
+          prompt,
+          phase: 1,
+          workers: Object.fromEntries(WORKER_IDS.map((id) => [id, { id, status: 'running', subtask: '', output: '', error: '', tokens: 0, latencyMs: 0, attempts: 0, model: state.providers[id].model }])),
+          synthesis: '',
+          synthesisStatus: 'pending',
+          errorsCaught: 0,
+          errorsFixed: 0,
+          totalLatencyMs: 0,
+        };
+        renderCommandView();
+        lucide.createIcons();
+
+        try {
+          let result;
+          const liveStart = performance.now();
+          const tickTimer = setInterval(() => {
+            if (!state.running || !state.currentRun) return;
+            const el = ((performance.now() - liveStart) / 1000).toFixed(1);
+            const hint = document.getElementById('outputs-hint');
+            if (hint) hint.textContent = `Running live · ${el}s`;
+          }, 120);
+
+          try {
+          if (state.backendAvailable) {
+            const res = await fetch('/api/orchestrate/stream', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                prompt,
+                providers: payloadProviders(),
+                config: state.config,
+              }),
+            });
+            if (!res.ok || !res.body) throw new Error(`Server HTTP ${res.status}`);
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let finalPayload = null;
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const chunks = buffer.split('\n\n');
+              buffer = chunks.pop() || '';
+              for (const chunk of chunks) {
+                const lines = chunk.split('\n');
+                let ev = 'message', dataStr = '';
+                for (const ln of lines) {
+                  if (ln.startsWith('event:')) ev = ln.slice(6).trim();
+                  else if (ln.startsWith('data:')) dataStr += ln.slice(5).trim();
+                }
+                if (!dataStr) continue;
+                let data;
+                try { data = JSON.parse(dataStr); } catch { continue; }
+                if (ev === 'phase') {
+                  state.currentRun.phase = data.phase;
+                  const sm = document.getElementById('synthesis-meta');
+                  if (sm && data.label) sm.textContent = data.label;
+                  renderCommandView();
+                } else if (ev === 'plan' && data.plan) {
+                  WORKER_IDS.forEach((id) => {
+                    if (state.currentRun.workers[id]) state.currentRun.workers[id].subtask = data.plan[id] || '';
+                  });
+                  renderCommandView();
+                } else if (ev === 'worker' && data.id) {
+                  state.currentRun.workers[data.id] = { ...state.currentRun.workers[data.id], ...data };
+                  renderCommandView();
+                } else if (ev === 'log') {
+                  addLog(data.level, data.agent, data.title, data.detail, data.time);
+                  renderHeader();
+                  renderLogs();
+                } else if (ev === 'complete') {
+                  finalPayload = data;
+                }
+              }
+            }
+            if (!finalPayload) throw new Error('Stream ended unexpectedly before completion.');
+            result = finalPayload;
+          } else {
+            // Direct HTTPS orchestration (when opened without Node server)
+            const t0 = performance.now();
+            let plan = {
+              grok: `Critique this goal directly and flag risks/edge cases: ${prompt}`,
+              openai: `Give the concrete technical/execution plan for: ${prompt}`,
+              claude: `Audit trade-offs, clarity, and reliability steps for: ${prompt}`,
+            };
+            if (isReady('gemini')) {
+              try {
+                const pRes = await callDirectWithRetry(
+                  'gemini',
+                  `Split this mission into 3 JSON subtasks with keys "grok", "openai", "claude". Return ONLY JSON.\nMission: ${prompt}`,
+                  'You are Gemini Leader. Return strictly valid JSON.'
+                );
+                const parsed = parseJsonLoose(pRes.text);
+                if (parsed?.grok && parsed?.openai && parsed?.claude) {
+                  plan = { grok: String(parsed.grok), openai: String(parsed.openai), claude: String(parsed.claude) };
+                } else {
+                  addLog('fix', 'gemini', 'Repaired non-JSON plan', 'Switched to role-based subtasks.');
+                }
+              } catch (err) {
+                state.currentRun.errorsCaught += 1;
+              }
+            }
+            state.currentRun.phase = 2;
+            renderCommandView();
+
+            const workers = {};
+            await Promise.all(WORKER_IDS.map(async (id) => {
+              state.currentRun.workers[id].subtask = plan[id];
+              try {
+                const wRes = await callDirectWithRetry(
+                  id,
+                  `Mission: ${prompt}\nYour subtask: ${plan[id]}`,
+                  `You are ${PROVIDERS[id].name}, reporting to Gemini (Leader).`
+                );
+                workers[id] = { id, status: wRes.recovered ? 'recovered' : 'done', subtask: plan[id], output: wRes.text, tokens: wRes.tokens, latencyMs: wRes.latencyMs, attempts: wRes.attempts, model: wRes.model };
+              } catch (err) {
+                state.currentRun.errorsCaught += 1;
+                if (state.config.autoFallback && isReady('gemini') && state.providers.gemini.health !== 'error') {
+                  try {
+                    const fb = await callDirectWithRetry('gemini', `Worker ${PROVIDERS[id].name} failed (${err.message}). Cover this subtask for mission "${prompt}": ${plan[id]}`, 'You are Gemini Leader covering a failed worker.');
+                    state.currentRun.errorsFixed += 1;
+                    addLog('fix', 'gemini', `Gemini covered ${PROVIDERS[id].name}`, `Real fallback succeeded (${fb.latencyMs}ms).`);
+                    workers[id] = { id, status: 'fallback', subtask: plan[id], output: fb.text, error: err.message, tokens: fb.tokens, latencyMs: fb.latencyMs, attempts: err.attempts, model: `${fb.model} (fallback)` };
+                    return;
+                  } catch {}
+                }
+                workers[id] = { id, status: 'failed', subtask: plan[id], output: '', error: err.message, tokens: 0, latencyMs: err.latencyMs || 0, attempts: err.attempts || 1, model: state.providers[id].model };
+              }
+            }));
+
+            state.currentRun.phase = 3;
+            state.currentRun.workers = workers;
+            renderCommandView();
+
+            const okIds = WORKER_IDS.filter((id) => workers[id].output);
+            let synthesis = 'No worker returned output. Check the Error Guard tab for exact API error details.';
+            let synthesisStatus = 'failed';
+            if (okIds.length > 0 && isReady('gemini')) {
+              try {
+                const combined = okIds.map((id) => `### ${PROVIDERS[id].name}:\n${workers[id].output}`).join('\n\n');
+                const sRes = await callDirectWithRetry(
+                  'gemini',
+                  `Mission: ${prompt}\n\nWorker outputs:\n${combined}\n\nResolve contradictions, fix gaps, and give one unified final answer.`,
+                  'You are Gemini, Leader AI.'
+                );
+                synthesis = sRes.text;
+                synthesisStatus = 'verified';
+              } catch (err) {
+                synthesis = `Gemini synthesis failed: ${err.message}`;
+              }
+            }
+            result = {
+              id: state.currentRun.id,
+              timestamp: state.currentRun.timestamp,
+              prompt,
+              workers,
+              synthesis,
+              synthesisStatus,
+              errorsCaught: state.currentRun.errorsCaught,
+              errorsFixed: state.currentRun.errorsFixed,
+              totalLatencyMs: Math.round(performance.now() - t0),
+            };
+          }
+
+          } finally { clearInterval(tickTimer); }
+
+          state.currentRun = { ...result, phase: 4 };
+          for (const id of WORKER_IDS) {
+            const w = result.workers[id];
+            state.providers[id].health = w.status === 'failed' ? 'error' : w.status === 'fallback' ? 'warn' : 'ok';
+            state.providers[id].latencyMs = w.latencyMs || null;
+            state.providers[id].lastMessage = w.status === 'failed' ? 'Failed' : `${w.status} · ${w.latencyMs}ms`;
+          }
+          state.providers.gemini.health = result.synthesisStatus === 'verified' ? 'ok' : 'warn';
+          state.providers.gemini.latencyMs = result.totalLatencyMs;
+          state.stats.runs += 1;
+          state.stats.totalLatencyMs += result.totalLatencyMs;
+          state.history.unshift(JSON.parse(JSON.stringify(state.currentRun)));
+          if (state.history.length > 25) state.history.pop();
+          persist();
+          showToast(`Mission finished in ${(result.totalLatencyMs / 1000).toFixed(1)}s`, result.synthesisStatus === 'verified' ? 'success' : 'warn');
+        } catch (err) {
+          addLog('error', 'gemini', 'Orchestration error', err.message);
+          showToast(`Error: ${err.message}`, 'error');
+        } finally {
+          state.running = false;
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="send" class="h-3.5 w-3.5"></i><span>Run Real Squad</span>`;
+          document.getElementById('connector-line').classList.remove('flow-line');
+          renderAll();
+        }
+      }
+
+      // ---------- Rendering ----------
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-view').forEach((el) => el.classList.toggle('hidden', el.id !== `tab-${tab}`));
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'nav-tab flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors'
+            : 'nav-tab flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100';
+        });
+        lucide.createIcons();
+      }
+
+      function renderHeader() {
+        const ready = ALL_IDS.filter((id) => isReady(id)).length;
+        document.getElementById('keys-badge').textContent = `${ready}/4`;
+
+        const gb = document.getElementById('guard-badge');
+        if (state.stats.errorsCaught > 0) {
+          gb.textContent = state.stats.errorsCaught;
+          gb.classList.remove('hidden');
+        } else {
+          gb.classList.add('hidden');
+        }
+
+        const tDot = document.getElementById('transport-dot');
+        const tLabel = document.getElementById('transport-label');
+        if (state.backendAvailable) {
+          tDot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+          tLabel.textContent = 'Node Server Connected';
+        } else {
+          tDot.className = 'h-2 w-2 rounded-full bg-amber-400';
+          tLabel.textContent = 'Direct HTTPS Mode';
+        }
+
+        document.getElementById('stat-runs').textContent = state.stats.runs;
+        document.getElementById('stat-caught').textContent = state.stats.errorsCaught;
+        document.getElementById('stat-fixed').textContent = state.stats.errorsFixed;
+        document.getElementById('stat-latency').textContent = state.stats.runs ? `${(state.stats.totalLatencyMs / state.stats.runs / 1000).toFixed(1)}s` : '—';
+        document.getElementById('guard-kpi-caught').textContent = state.stats.errorsCaught;
+        document.getElementById('guard-kpi-fixed').textContent = state.stats.errorsFixed;
+        document.getElementById('guard-kpi-retries').textContent = state.config.maxRetries;
+        const openBreakers = ALL_IDS.filter((id) => state.providers[id].breakerOpen).length;
+        document.getElementById('guard-kpi-breakers').textContent = openBreakers ? `${openBreakers} Open` : 'Closed';
+        document.getElementById('guard-kpi-breakers').className = openBreakers ? 'mt-1 text-lg font-bold text-rose-400' : 'mt-1 text-lg font-bold text-emerald-400';
+      }
+
+      function renderTopology() {
+        document.getElementById('leader-model-label').textContent = state.providers.gemini.model;
+        const ready = ALL_IDS.filter((id) => isReady(id)).length;
+        const pill = document.getElementById('orchestrator-pill');
+        pill.textContent = state.running ? 'Running live API calls…' : `${ready}/4 providers configured`;
+
+        const lBadge = document.getElementById('leader-status-badge');
+        lBadge.textContent = state.running ? 'Leading' : isReady('gemini') ? 'Ready' : 'No Key';
+        lBadge.className = isReady('gemini') ? 'rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300' : 'rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-300';
+
+        document.getElementById('worker-topology-cards').innerHTML = WORKER_IDS.map((id) => {
+          const p = PROVIDERS[id];
+          const cfg = state.providers[id];
+          const w = state.currentRun?.workers?.[id];
+          const badge = w?.status === 'running' ? ['Working…', 'bg-indigo-500/20 text-indigo-300']
+            : w?.status === 'done' ? ['Done', 'bg-emerald-500/15 text-emerald-300']
+            : w?.status === 'recovered' ? ['Recovered', 'bg-emerald-500/20 text-emerald-300']
+            : w?.status === 'fallback' ? ['Fallback', 'bg-amber-500/20 text-amber-300']
+            : w?.status === 'failed' ? ['Error', 'bg-rose-500/20 text-rose-300']
+            : isReady(id) ? ['Ready', 'bg-emerald-500/15 text-emerald-300'] : ['No Key', 'bg-white/5 text-zinc-400'];
+
+          return `
+            <div class="rounded-xl border ${p.ringClass} bg-surface-1 p-3">
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full ${p.dotClass}"></span><span class="text-xs font-semibold text-white">${p.name}</span></div>
+                <span class="rounded-full px-1.5 py-0.5 text-[10px] font-medium ${badge[1]}">${badge[0]}</span>
+              </div>
+              <p class="mt-1 truncate font-mono text-[10px] text-zinc-400">${escapeHtml(cfg.model)}</p>
+              <p class="mt-1.5 text-[10px] text-zinc-500">${cfg.hasServerKey ? 'Key in .env' : cfg.apiKey ? 'Key in browser' : 'Missing key'}</p>
+            </div>`;
+        }).join('');
+      }
+
+      function renderCommandView() {
+        renderTopology();
+        const run = state.currentRun;
+        if (run) {
+          const steps = [
+            { n: 1, t: 'Leader Plans', s: 'Gemini API' },
+            { n: 2, t: 'Workers Run', s: 'Parallel HTTPS' },
+            { n: 3, t: 'QA & Synthesis', s: 'Gemini Audit' },
+            { n: 4, t: 'Complete', s: 'Grounded result' },
+          ];
+          document.getElementById('stepper-items').innerHTML = steps.map((st) => {
+            const done = run.phase > st.n || run.phase === 4;
+            const act = run.phase === st.n && run.phase < 4;
+            const cls = done ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' : act ? 'border-indigo-500/45 bg-indigo-500/15 text-indigo-200' : 'border-white/5 bg-surface-0/50 text-zinc-500';
+            return `<div class="flex items-center gap-2 rounded-xl border px-3 py-2 ${cls}"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-black/30 font-mono text-[11px]">${done ? '✓' : st.n}</span><div><p class="text-xs font-semibold">${st.t}</p><p class="text-[10px] opacity-80">${st.s}</p></div></div>`;
+          }).join('');
+        }
+
+        document.getElementById('outputs-hint').textContent = run
+          ? (run.phase === 4 ? `Finished in ${(run.totalLatencyMs / 1000).toFixed(1)}s` : 'Calling APIs…')
+          : 'Waiting for real mission';
+
+        document.getElementById('worker-outputs-grid').innerHTML = WORKER_IDS.map((id) => {
+          const p = PROVIDERS[id];
+          const w = run?.workers?.[id];
+          let body = `<p class="text-xs italic text-zinc-500">${p.specialty}</p>`;
+          let chip = `<span class="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-zinc-400">Standby</span>`;
+          let meta = 'Idle';
+          if (w) {
+            if (w.status === 'running') {
+              body = `<div class="space-y-2"><div class="h-3 w-3/4 animate-pulse rounded bg-white/10"></div><div class="h-3 w-full animate-pulse rounded bg-white/10"></div></div>`;
+              chip = `<span class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] text-indigo-300">Calling API…</span>`;
+            } else if (w.status === 'failed') {
+              body = `<div class="rounded-lg border border-rose-500/30 bg-rose-950/30 p-3 text-xs text-rose-200"><strong>Error:</strong> ${escapeHtml(w.error || 'Request failed')}</div>`;
+              chip = `<span class="rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] text-rose-300">Failed</span>`;
+              meta = `${w.latencyMs || 0}ms · ${w.attempts || 1} tries`;
+            } else {
+              body = `${w.error ? `<div class="mb-2 rounded-lg border border-amber-500/30 bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-200">Covered after error: ${escapeHtml(w.error)}</div>` : ''}<div class="text-xs leading-relaxed text-zinc-300">${formatMarkdownLite(w.output)}</div>`;
+              chip = w.status === 'fallback'
+                ? `<span class="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300">Leader Fallback</span>`
+                : w.status === 'recovered'
+                  ? `<span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">Recovered</span>`
+                  : `<span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300">Live OK</span>`;
+              meta = `${w.latencyMs}ms · ${w.tokens} tok`;
+            }
+          }
+          return `
+            <article class="glass-panel flex flex-col rounded-2xl border ${p.ringClass} p-4">
+              <div class="mb-2 flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full ${p.dotClass}"></span><h3 class="text-sm font-semibold text-white">${p.name}</h3></div>
+                  <p class="text-[10px] text-zinc-400">${p.role}</p>
+                </div>
+                ${chip}
+              </div>
+              ${w?.subtask ? `<div class="mb-2.5 rounded-lg bg-surface-0/80 px-2.5 py-2 text-[11px] text-zinc-400"><strong class="text-zinc-300">Task:</strong> ${escapeHtml(w.subtask)}</div>` : ''}
+              <div class="custom-scroll max-h-64 flex-1 overflow-y-auto pr-1">${body}</div>
+              <div class="mt-3 flex items-center justify-between border-t border-white/5 pt-2 font-mono text-[10px] text-zinc-500"><span>${meta}</span><span>${escapeHtml(w?.model || state.providers[id].model)}</span></div>
+            </article>`;
+        }).join('');
+
+        const sMeta = document.getElementById('synthesis-meta');
+        const sBody = document.getElementById('synthesis-body');
+        const copyBtn = document.getElementById('copy-synthesis-btn');
+        const auditBar = document.getElementById('synthesis-audit-bar');
+        if (!run) {
+          sMeta.textContent = 'No fake answers — outputs come strictly from live API calls.';
+          sBody.innerHTML = `<div class="rounded-xl border border-dashed border-white/10 bg-surface-0/60 px-4 py-6 text-center text-xs text-zinc-400">Add your API keys in <strong class="text-zinc-200">API Keys</strong> (or in <code class="font-mono text-indigo-300">.env</code> when running <code class="font-mono text-indigo-300">node server.mjs</code>), then run a mission.</div>`;
+          copyBtn.classList.add('hidden'); copyBtn.classList.remove('flex');
+          auditBar.classList.add('hidden'); auditBar.classList.remove('flex');
+        } else if (run.phase < 4) {
+          sMeta.textContent = 'Calling real provider APIs…';
+          sBody.innerHTML = `<div class="flex items-center gap-2 py-4 text-xs text-indigo-300"><span class="h-2 w-2 rounded-full bg-indigo-400 animate-pulse"></span>Waiting for real API responses…</div>`;
+          copyBtn.classList.add('hidden'); auditBar.classList.add('hidden');
+        } else {
+          sMeta.textContent = `Completed in ${(run.totalLatencyMs / 1000).toFixed(1)}s · ${escapeHtml(run.timestamp)}`;
+          sBody.innerHTML = `<div class="text-sm text-zinc-200">${formatMarkdownLite(run.synthesis)}</div>`;
+          copyBtn.classList.remove('hidden'); copyBtn.classList.add('flex');
+          auditBar.classList.remove('hidden'); auditBar.classList.add('flex');
+          auditBar.innerHTML = `
+            <span class="rounded-full ${run.synthesisStatus === 'verified' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'} px-2.5 py-0.5 font-medium">${run.synthesisStatus === 'verified' ? 'Live Synthesis OK' : 'Partial / Needs Key'}</span>
+            <span class="rounded-full bg-white/5 px-2.5 py-0.5 text-zinc-300">Errors Caught: ${run.errorsCaught || 0}</span>
+            <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-300">Retries/Fallbacks: ${run.errorsFixed || 0}</span>`;
+        }
+      }
+
+      function renderLogs() {
+        const filtered = state.logs.filter((l) => state.logFilter === 'all' || l.level === state.logFilter);
+        document.querySelectorAll('.log-filter-btn').forEach((btn) => {
+          const active = btn.dataset.logFilter === state.logFilter;
+          btn.className = active ? 'log-filter-btn rounded-lg bg-indigo-500/25 px-2.5 py-1 text-[11px] font-medium text-indigo-200' : 'log-filter-btn rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-zinc-400';
+        });
+        document.getElementById('guard-log-container').innerHTML = filtered.length === 0
+          ? `<div class="rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-zinc-500">No events logged yet. Run a mission or test an API key.</div>`
+          : filtered.map((l) => {
+            const st = l.level === 'error' ? 'border-rose-500/30 bg-rose-950/20' : l.level === 'fix' ? 'border-amber-500/30 bg-amber-950/20' : 'border-white/5 bg-surface-0/70';
+            const tag = l.level === 'error' ? 'bg-rose-500/25 text-rose-200' : l.level === 'fix' ? 'bg-amber-500/25 text-amber-200' : 'bg-zinc-700/60 text-zinc-200';
+            return `<div class="flex flex-col gap-1 rounded-xl border px-3 py-2 sm:flex-row sm:items-center sm:justify-between ${st}"><div class="flex flex-wrap items-center gap-2"><span class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${tag}">${l.level}</span><span class="text-[10px] uppercase text-zinc-400">${escapeHtml(PROVIDERS[l.agent]?.name || l.agent)}</span><span class="font-sans text-xs font-medium text-white">${escapeHtml(l.title)}</span></div><div class="flex items-center gap-2"><span class="font-sans text-[11px] text-zinc-400">${escapeHtml(l.detail)}</span><span class="shrink-0 text-[10px] text-zinc-500">${escapeHtml(l.time)}</span></div></div>`;
+          }).join('');
+      }
+
+      function renderApiKeyCards() {
+        document.getElementById('api-key-cards').innerHTML = ALL_IDS.map((id) => {
+          const p = PROVIDERS[id];
+          const cfg = state.providers[id];
+          const hCls = cfg.health === 'ok' ? 'bg-emerald-500/15 text-emerald-300' : cfg.health === 'error' ? 'bg-rose-500/15 text-rose-300' : cfg.health === 'warn' ? 'bg-amber-500/15 text-amber-300' : 'bg-white/5 text-zinc-400';
+          return `
+            <div class="glass-panel rounded-2xl border ${p.ringClass} p-4 sm:p-5">
+              <div class="mb-3 flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full ${p.dotClass}"></span><h3 class="text-sm font-semibold text-white">${p.name}</h3><span class="rounded border px-1.5 text-[10px] font-medium ${p.badgeClass}">${id === 'gemini' ? 'Leader' : 'Worker'}</span></div>
+                  <p class="mt-0.5 text-[11px] text-zinc-400">${p.company} · env: <code class="font-mono text-zinc-300">${p.envName}</code></p>
+                </div>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-medium ${hCls}">${escapeHtml(cfg.lastMessage)}</span>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label class="mb-1 block text-[11px] text-zinc-400">API Key ${cfg.hasServerKey ? '<span class="text-emerald-400">(loaded from .env — optional override)</span>' : ''}</label>
+                  <div class="flex gap-2">
+                    <input type="${cfg.showKey ? 'text' : 'password'}" data-key-input="${id}" value="${escapeHtml(cfg.apiKey)}" placeholder="${p.keyPlaceholder}" autocomplete="off" class="w-full rounded-lg border border-white/10 bg-surface-0 px-3 py-2 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500/60 focus:outline-none" />
+                    <button data-toggle-key="${id}" class="rounded-lg border border-white/10 bg-surface-2 px-2.5 py-2 text-zinc-300 hover:bg-surface-3"><i data-lucide="${cfg.showKey ? 'eye-off' : 'eye'}" class="h-3.5 w-3.5"></i></button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label class="mb-1 block text-[11px] text-zinc-400">Model</label>
+                    <select data-model-select="${id}" class="w-full rounded-lg border border-white/10 bg-surface-0 px-2.5 py-2 font-mono text-xs text-zinc-100 focus:border-indigo-500/60 focus:outline-none">
+                      ${p.models.map((m) => `<option value="${m}" ${cfg.model === m ? 'selected' : ''}>${m}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="flex items-end">
+                    <button data-test-conn="${id}" class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-surface-2 px-3 py-2 text-xs font-medium text-zinc-200 hover:border-indigo-400/40 hover:bg-surface-3"><i data-lucide="activity" class="h-3.5 w-3.5"></i><span>Test Live Ping</span></button>
+                  </div>
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] text-zinc-400">Endpoint URL</label>
+                  <input type="url" data-endpoint-input="${id}" value="${escapeHtml(cfg.endpoint)}" class="w-full rounded-lg border border-white/10 bg-surface-0 px-3 py-1.5 font-mono text-[11px] text-zinc-400 focus:border-indigo-500/60 focus:text-zinc-200 focus:outline-none" />
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      function renderHistory() {
+        document.getElementById('history-list').innerHTML = state.history.length === 0
+          ? `<div class="glass-panel rounded-2xl border border-dashed border-white/10 py-10 text-center text-xs text-zinc-500">No completed runs yet.</div>`
+          : state.history.map((item, idx) => `
+            <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                  <span class="font-mono">${escapeHtml(item.timestamp)}</span>
+                  <span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">${(item.totalLatencyMs / 1000).toFixed(1)}s</span>
+                  ${item.errorsCaught ? `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">${item.errorsCaught} err</span>` : ''}
+                </div>
+                <p class="mt-1 text-sm font-medium text-white">${escapeHtml(item.prompt)}</p>
+              </div>
+              <button data-reload-history="${idx}" class="rounded-lg border border-white/10 bg-surface-2 px-3 py-1.5 text-xs text-zinc-200 hover:bg-surface-3">Open</button>
+            </div>`).join('');
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderCommandView();
+        renderLogs();
+        renderApiKeyCards();
+        renderHistory();
+        lucide.createIcons();
+      }
+
+      // ---------- Listeners ----------
+      document.getElementById('main-nav').addEventListener('click', (e) => {
+        const b = e.target.closest('.nav-tab');
+        if (b) switchTab(b.dataset.tab);
+      });
+      document.getElementById('goto-keys-hint').addEventListener('click', () => switchTab('keys'));
+      document.getElementById('refresh-health-btn').addEventListener('click', checkBackendHealth);
+      document.getElementById('dispatch-btn').addEventListener('click', dispatchMission);
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        if (state.running) return;
+        state.currentRun = null;
+        document.getElementById('workflow-stepper').classList.add('hidden');
+        document.getElementById('mission-input').value = '';
+        renderCommandView();
+      });
+      document.getElementById('mission-input').addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); dispatchMission(); }
+      });
+      document.getElementById('copy-synthesis-btn').addEventListener('click', () => {
+        if (state.currentRun?.synthesis) copyText(state.currentRun.synthesis, 'Final answer copied');
+      });
+
+      document.getElementById('cfg-retries').addEventListener('input', (e) => {
+        state.config.maxRetries = Number(e.target.value);
+        document.getElementById('cfg-retries-val').textContent = state.config.maxRetries;
+        document.getElementById('guard-kpi-retries').textContent = state.config.maxRetries;
+        persist();
+      });
+      document.getElementById('cfg-timeout').addEventListener('input', (e) => {
+        state.config.timeoutSec = Number(e.target.value);
+        document.getElementById('cfg-timeout-val').textContent = `${state.config.timeoutSec}s`;
+        persist();
+      });
+      document.getElementById('cfg-fallback').addEventListener('change', (e) => {
+        state.config.autoFallback = e.target.checked;
+        persist();
+      });
+      document.querySelectorAll('.log-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { state.logFilter = btn.dataset.logFilter; renderLogs(); });
+      });
+      document.getElementById('clear-logs-btn').addEventListener('click', () => {
+        state.logs = []; persist(); renderLogs();
+      });
+
+      const kc = document.getElementById('api-key-cards');
+      kc.addEventListener('input', (e) => {
+        if (e.target.dataset.keyInput) {
+          state.providers[e.target.dataset.keyInput].apiKey = e.target.value;
+          persist(); renderHeader(); renderTopology();
+        } else if (e.target.dataset.endpointInput) {
+          state.providers[e.target.dataset.endpointInput].endpoint = e.target.value;
+          persist();
+        }
+      });
+      kc.addEventListener('change', (e) => {
+        if (e.target.dataset.modelSelect) {
+          state.providers[e.target.dataset.modelSelect].model = e.target.value;
+          persist(); renderTopology();
+        }
+      });
+      kc.addEventListener('click', (e) => {
+        const tb = e.target.closest('[data-toggle-key]');
+        if (tb) { state.providers[tb.dataset.toggleKey].showKey = !state.providers[tb.dataset.toggleKey].showKey; renderApiKeyCards(); return; }
+        const cb = e.target.closest('[data-test-conn]');
+        if (cb) testConnection(cb.dataset.testConn);
+      });
+      document.getElementById('apply-openrouter-btn').addEventListener('click', () => {
+        const key = document.getElementById('or-single-key').value.trim();
+        if (!key) return showToast('Paste your OpenRouter key (sk-or-v1-...) first', 'warn');
+        const freeModels = {
+          gemini: 'openrouter/free',
+          grok: 'openrouter/free',
+          openai: 'openrouter/free',
+          claude: 'nvidia/nemotron-3.5-super-vl:free',
+        };
+        for (const id of ALL_IDS) {
+          state.providers[id].apiKey = key;
+          state.providers[id].endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+          state.providers[id].model = freeModels[id];
+          state.providers[id].health = 'idle';
+          state.providers[id].lastMessage = 'Ready (OpenRouter)';
+        }
+        persist();
+        renderAll();
+        showToast('Applied 1 OpenRouter free key to all 4 agents', 'success');
+      });
+
+      document.getElementById('test-all-keys-btn').addEventListener('click', async () => {
+        for (const id of ALL_IDS) await testConnection(id, true);
+        showToast('Finished live key checks', 'info');
+      });
+
+      document.getElementById('history-list').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-reload-history]');
+        if (!b) return;
+        state.currentRun = JSON.parse(JSON.stringify(state.history[Number(b.dataset.reloadHistory)]));
+        document.getElementById('mission-input').value = state.currentRun.prompt;
+        document.getElementById('workflow-stepper').classList.remove('hidden');
+        switchTab('command');
+        renderCommandView();
+      });
+      document.getElementById('export-history-btn').addEventListener('click', () => {
+        if (!state.history.length) return showToast('No history to export', 'warn');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state.history, null, 2)], { type: 'application/json' }));
+        a.download = `gemini-command-runs-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+      });
+      document.getElementById('clear-history-btn').addEventListener('click', () => {
+        if (!state.history.length) return;
+        openConfirm('Clear run history?', 'Deletes saved runs from this browser.', () => {
+          state.history = []; persist(); renderHistory();
+        });
+      });
+      document.getElementById('modal-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('modal-confirm').addEventListener('click', () => { if (modalCb) modalCb(); closeConfirm(); });
+
+      document.getElementById('cfg-retries').value = state.config.maxRetries;
+      document.getElementById('cfg-retries-val').textContent = state.config.maxRetries;
+      document.getElementById('cfg-timeout').value = state.config.timeoutSec;
+      document.getElementById('cfg-timeout-val').textContent = `${state.config.timeoutSec}s`;
+      document.getElementById('cfg-fallback').checked = state.config.autoFallback;
+
+      if (state.providers.gemini.apiKey && document.getElementById('or-single-key')) {
+        document.getElementById('or-single-key').value = state.providers.gemini.apiKey;
+      }
+      switchTab('command');
+      checkBackendHealth();
+    })();
+  </script>
+</body>
+</html>

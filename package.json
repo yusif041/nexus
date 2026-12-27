@@ -1,0 +1,13 @@
+{
+  "name": "gemini-command-real",
+  "version": "1.0.0",
+  "description": "Real multi-AI orchestration server with Gemini as leader and Grok, ChatGPT, and Claude as parallel workers.",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
